@@ -29,7 +29,6 @@ bin/
 ### Mac OS ###
 .DS_Store
 
-
+###
 /NetLogo-6.4.0/
-/models/
 /.idea/
