@@ -1,0 +1,2 @@
+cd /home/izabela/IdeaProjects/OpinionDynamicsAnalysis
+java -cp "/home/izabela/netlogo-6.4.0/lib/app/*" -Xmx1024m -Dfile.encoding=UTF-8 -Djava.library.path=/home/izabela/netlogo-6.4.0/lib ./src/Main.java
