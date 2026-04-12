@@ -35,3 +35,4 @@ bin/
 /models/
 !/models/opinion-dynamics-3.nlogo
 /OpinionDynamicsAnalysis.iml
+/collectedData/

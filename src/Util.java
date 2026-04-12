@@ -6,6 +6,7 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.util.AbstractSequentialList;
 import java.util.ArrayList;
+import java.util.List;
 
 public class Util {
     public static <T> ArrayList<T> logoListToArray(LogoList logoList) {
@@ -17,30 +18,24 @@ public class Util {
         return arrayList;
     }
 
-    public static void arrayToCSV(String filePath) {
+// Write a matrix (2D array) of data into a CSV file.
+    public static <T> void matrixToCSV(String filePath, List<T>[] matrix) {
         File file = new File(filePath);
         try {
-            // create FileWriter object with file as parameter
             FileWriter outputfile = new FileWriter(file);
-
-            // create CSVWriter object filewriter object as parameter
             CSVWriter writer = new CSVWriter(outputfile);
 
-            // adding header to csv
-            String[] header = { "Name", "Class", "Marks" };
-            writer.writeNext(header);
-
-            // add data to csv
-            String[] data1 = { "Aman", "10", "620" };
-            writer.writeNext(data1);
-            String[] data2 = { "Suraj", "10", "630" };
-            writer.writeNext(data2);
-
-            // closing writer connection
+            int matrixColNum = matrix[0].size();
+            for (List<T> ts : matrix) {
+                String[] strRow = new String[matrixColNum];
+                for (int i = 0; i < matrixColNum; i++) {
+                    strRow[i] = ts.get(i).toString();
+                }
+                writer.writeNext(strRow);
+            }
             writer.close();
         }
         catch (IOException e) {
-            // TODO Auto-generated catch block
             System.err.println(e.getMessage());
         }
     }
