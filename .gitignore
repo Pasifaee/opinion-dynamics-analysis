@@ -32,3 +32,6 @@ bin/
 ###
 /NetLogo-6.4.0/
 /.idea/
+/models/
+!/models/opinion-dynamics-3.nlogo
+/OpinionDynamicsAnalysis.iml
