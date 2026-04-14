@@ -32,7 +32,7 @@ bin/
 ###
 /NetLogo-6.4.0/
 /.idea/
-/models/
-!/models/opinion-dynamics-3.nlogo
-/OpinionDynamicsAnalysis.iml
 /collectedData/
+/models/Model 1-experiment 3.nlogo
+/models/Model 1-experiment 3 (copy).nlogo
+OpinionDynamicsAnalysis.iml

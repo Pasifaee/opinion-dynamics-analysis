@@ -1,5 +1,7 @@
 breed [individuals individual]
+breed [influencers influencer]
 undirected-link-breed [connections connection]  ; Represents connections between individuals (citizens)
+directed-link-breed [relations relation]  ; Represents connections between individuals (citizens)
 
 globals [
   who-opinion             ; Monitors a specific agent's opinion
@@ -11,14 +13,16 @@ globals [
   percentage              ; Current percentage of opinion distribution
   reconcile?              ; Flag for enabling/disabling reconciliation (toggle in interface)
   reinforcement           ; Reinforcement of the opinions
-  confirmation-bias?      ; confirmation-bias?
-  show-labels?
-  show-links?
+  ;confirmation-bias?      ; confirmation-bias?
+  ;show-labels?
+  ;show-links?
   belonging
   level-of-involvement
-  ;num-agents
-  avg-connections
-  acceptance
+]
+
+influencers-own [; infuencers or authorities
+  influence      ; for now random < 0 ; 1 > the higher, the less-or-more-vocalful
+  endorsement    ; endorsing an alternative
 ]
 
 connections-own [
@@ -28,7 +32,7 @@ connections-own [
 individuals-own [
   distance-neigh          ; List storing distances to all neighbors
   behaviour               ; Behavior type: either "support" or "oppose"
-  initial-position        ; Initial opinion or position of the individual
+  initial-opinion        ; Initial opinion or position of the individual
   opinion                 ; Current opinion or strength of the individual's stance
   satisfaction            ; Overall satisfaction of the individual
   social-satisfaction     ; Satisfaction derived from social connections
@@ -46,34 +50,69 @@ individuals-own [
 to setup
   clear-all
   reset-ticks
-  resize-world 0 180 0 180
+  resize-world 0 200 0 200
   ; variables that could be on interface
-  set confirmation-bias? false
-  set show-labels? false
-  set show-links? true
-  set level-of-involvement 0.3
-  set acceptance 0.7
+; set confirmation-bias? false
+;  set show-labels? false
+;  set show-links? true
+  set level-of-involvement 0.2
 
   ;random-seed 100
   ask patches [set pcolor white]
   set who-opinion 0
   set reconcile? false
   set reinforcement 0.01  ; Low reinforcement for low speed of opinion changing
-  set belonging 0.5
-  ;set num-agents 10
-  set avg-connections 5
+  set belonging 0.8
 
   create-individuals num-agents [
     setxy random-xcor random-ycor
     set non-commitment (1 - level-of-involvement); Lower emotion means higher non-commitment
-    set latitude-of-acceptance acceptance                ; Determines openness/acceptance
+    set latitude-of-acceptance acceptance  ;1                 ; Determines openness/acceptance
     set latitude-of-rejectance (latitude-of-acceptance + non-commitment)
-    set size 9
+    set size 8
   ]
-
   setup-networks       ; Establish connections
   setup-individuals    ; Initialize individual properties
+
+  if Influencer? [ setup-influencers ]
 end
+
+to setup-influencers
+    create-influencers 1 [             ; create infuencers or authorities, or superspreaders
+    setxy random-xcor random-ycor
+    set size 15
+    set shape "star"
+    set endorsement one-of (list "oppo" "neut" "suppo" )
+  ]
+
+  ask influencers
+   [
+    if endorsement = "oppo"
+      [ set color blue
+        set influence -1
+       ]
+    if endorsement = "neut"
+      [
+        set color gray
+        set influence 0
+       ]
+    if endorsement = "suppo"
+      [
+        set color magenta
+        set influence 1
+       ]
+   ]
+
+  let num-believer 0.6 * num-agents
+  while [count relations < num-believer ][
+      ask influencers[
+      let target min-one-of (other individuals with [not relation-neighbor? myself]) [distance myself]
+      if target != nobody [create-relation-to target]
+    ]
+  ]
+  ask relations [set color gray]
+end
+
 
 to setup-networks      ; Establish social links based on average social connections
   while [count connections < ((avg-connections * num-agents) / 2)] [
@@ -99,15 +138,11 @@ to setup-individuals
   ask individuals [
     set non-social-satisfaction random-normal-trunc 0 1 -1 1  ; Randomized satisfaction (-1 to 1)
     set opinion non-social-satisfaction                       ; Initial opinion matches satisfaction
-    set initial-position opinion
+    set initial-opinion opinion
     update-face-color
-
 
     ; Initially, satisfaction only considers non-social factors
     set satisfaction non-social-satisfaction
-;    update-alter-similarity
-;    set social-importance belonging
-;    set satisfaction (social-importance * social-satisfaction) + ((1 - social-importance) * non-social-satisfaction)
 
     ; Define initial behavior as predominantly neutral
     set behaviour ifelse-value (opinion < -0.2) ["oppo"] [
@@ -125,9 +160,9 @@ to setup-individuals
 end
 
 to update-face-color    ; Update face color to represent opinions visually
-  if opinion < -0.2 [ set color 105 + normalized-min-max opinion -1 0 0 4.5 ]
-  if opinion > 0.2  [ set color 135 + normalized-min-max (1 - opinion) 0 1 0 4.5 ]
-  if opinion > -0.2 and opinion < 0.2 [ set color 9 - normalized-min-max (abs opinion) 0 0.1 0 .5 ]
+  if opinion < -0.2 [ set color 105 + normalized-min-max opinion -1 -0.2 0 4.5 ]  ;blue, opposing
+  if opinion > 0.2  [ set color 135 + normalized-min-max (1 - opinion) 0 0.8 0 4.5 ] ;pink, supporting
+  if opinion >= -0.2 and opinion <= 0.2 [ set color 9 - normalized-min-max (abs opinion) 0 0.2 0 1 ]
 end
 
 to update-alter-similarity  ; Assess similarity among connection neighbors
@@ -143,8 +178,8 @@ to behavior-evaluation   ; Evaluate behavior and adjust properties
                   ifelse-value (opinion <= 0.2) ["neu"] ["suppo"]]
 
     ; Update facial expression based on satisfaction
-    set shape ifelse-value (satisfaction <= -0.1) ["face neutral"] [
-              ifelse-value (satisfaction <= 0.1) ["face neutral"] ["face neutral"]]
+    set shape ifelse-value (satisfaction <= -0.1) ["face sad"] [
+              ifelse-value (satisfaction <= 0.1) ["face neutral"] ["face happy"]]
   ]
 end
 
@@ -156,8 +191,21 @@ to go
   interact
   update-individuals
   update-networks
+  follow-influencers
   evaluation
   tick
+end
+
+to follow-influencers
+  ;;the possibility of humats following the authority's endorsement
+  ask individuals [
+     let idol-influence 0
+     ask relation-neighbors [ set idol-influence influence ]
+
+     let self-position opinion
+    if idol-influence != 0
+       [ set opinion  opinion + 0.01 * (idol-influence - opinion)]
+   ]
 end
 
 to interact
@@ -186,13 +234,13 @@ to interact
       ]
 
       ;; Assimilation (positive influence): Move closer if within acceptance latitude
-      if posit-abs <= latitude-of-acceptance [
+      if posit-abs < latitude-of-acceptance [
         set strength-variation 1                  ; Positive interaction -> move closer
         set self-position self-position + (posit-distance * belonging * reinforcement)
       ]
 
       ;; Neutral influence: No change in position
-      if posit-abs > latitude-of-acceptance and posit-abs < latitude-of-rejectance [
+      if posit-abs >= latitude-of-acceptance and posit-abs < latitude-of-rejectance [
         set strength-variation 0
       ]
 
@@ -234,7 +282,7 @@ to move-agents
   ;; Adjust position based on interaction strength
   ask myself [
     let max-dis max distance-neigh              ; Maximum distance to neighbors
-    if max-dis < 200 and conne-length < 200 and conne-length > 10 [
+    if max-dis < 80 and conne-length < 80 and conne-length > 10 [
       face myself
       forward (0.05 * strength-variation)       ; Move based on interaction strength
     ]
@@ -242,9 +290,9 @@ to move-agents
 end
 
 to evaluation
-  ;; Monitor the opinion of a specific individual
-;  let monitor-individual one-of individuals with [who = monitor-who]
-;  set who-opinion [opinion] of monitor-individual  ; Set the opinion of the monitored individual
+  ; Monitor the opinion of a specific individual
+  let monitor-individual one-of individuals with [who = monitor-who]
+  set who-opinion [opinion] of monitor-individual  ; Set the opinion of the monitored individual
 
   ;; Count the number of individuals with different opinion categories
   set oppo-value count individuals with [opinion < -0.1]       ; Negative opinions
@@ -258,6 +306,7 @@ end
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;;;;;;;;;;update;;;;;;;;;;;;;
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
 to update-individuals
   ask individuals [
     let reconciliation (1 - level-of-involvement)  ; Measure of willingness to reconcile
@@ -269,8 +318,8 @@ to update-individuals
 
     ;; Update social attributes
     set social-importance belonging
-    set latitude-of-acceptance acceptance
     set non-commitment (1 - level-of-involvement)
+    set latitude-of-acceptance acceptance  ;1                 ; Determines openness/acceptance
     set latitude-of-rejectance (latitude-of-acceptance + non-commitment)
 
     ;; Update opinion and satisfaction
@@ -283,6 +332,7 @@ to update-individuals
     behavior-evaluation
   ]
 end
+
 
 to update-networks
   ;; Reconciliation process: form new connections if the conditions are met
@@ -310,7 +360,7 @@ to update-networks
       ask connection [who] of myself [who] of self [
         ifelse link-strength > 0
           [ set color 8.5 / e ^ (0.01 * link-strength) ]   ;; Positive link strength: color based on exponential decay
-          [ ifelse link-strength > -800
+          [ ifelse link-strength > -1000
               [ set color 9 - 1 / e ^ (-0.01 * link-strength) ]  ;; Negative link strength but within range
               [ die ]  ;; Remove connections with very negative link strength
           ]
@@ -335,7 +385,7 @@ to-report normalized-min-max [norm-variable min-old max-old min-new max-new] ; N
   report precision norm 4              ; Return the normalized value with 4 decimal places
 end
 
-to-report calculate-percentages [field-name] ; Calculate the percentage distribution of values in specified field (opinion or initial-position)
+to-report calculate-percentages [field-name] ; Calculate the percentage distribution of values in specified field (opinion or initial-opinion)
   let number-of-bins 21
   let bins n-values number-of-bins [0]       ; Initialize bins with zero values
   let min-opinion -1
@@ -344,7 +394,7 @@ to-report calculate-percentages [field-name] ; Calculate the percentage distribu
 
   ;; Distribute individuals' field values into bins
   ask individuals [
-    let value ifelse-value (field-name = "opinion") [opinion] [initial-position]
+    let value ifelse-value (field-name = "opinion") [opinion] [initial-opinion]
     let bin-index floor ((value - min-opinion) / bin-width)
     set bin-index min (list max (list bin-index 0) (number-of-bins - 1))  ; Clamp bin index to valid range
     set bins replace-item bin-index bins (item bin-index bins + 1)
@@ -365,7 +415,7 @@ to plot-opinion-distribution
 
   ; Calculate percentages once, outside of ask individuals
   let current-percentages calculate-percentages "opinion"
-  let initial-percentages calculate-percentages "initial-position"
+  let initial-percentages calculate-percentages "initial-opinion"
 
   ; Plot the current percentages
   foreach bin-centers [bin-center ->
@@ -390,11 +440,11 @@ end
 GRAPHICS-WINDOW
 256
 23
-815
-583
+867
+635
 -1
 -1
-3.045
+3
 1
 12
 1
@@ -405,9 +455,9 @@ GRAPHICS-WINDOW
 0
 1
 0
-180
+200
 0
-180
+200
 1
 1
 1
@@ -415,10 +465,10 @@ ticks
 60
 
 BUTTON
-70
-267
-212
-300
+71
+476
+213
+509
 GO ONCE
 go
 NIL
@@ -432,10 +482,10 @@ NIL
 0
 
 BUTTON
-70
-311
-213
-344
+71
+520
+214
+553
 GO
 go
 T
@@ -448,11 +498,26 @@ NIL
 NIL
 0
 
+SLIDER
+60
+88
+228
+121
+num-agents
+num-agents
+0
+300
+100
+1
+1
+NIL
+HORIZONTAL
+
 BUTTON
-70
-224
-212
-257
+71
+433
+213
+466
 SETUP
 setup
 NIL
@@ -466,10 +531,10 @@ NIL
 1
 
 PLOT
-833
-79
-1191
-250
+883
+284
+1241
+455
 SUPPORTERS, NEUTRAL or OPPONENTS?
 NIL
 NIL
@@ -486,20 +551,20 @@ PENS
 "Neutral" 1 0 -5987164 true "" "plot neutral-value"
 
 TEXTBOX
-839
-38
-989
-56
+885
+128
+1035
+146
 SIMULATION RESULT:
 14
 14
 1
 
 PLOT
-833
-263
-1193
-432
+883
+464
+1243
+633
 %OPINION-DISTRIBUTION
 0
 NIL
@@ -514,40 +579,158 @@ PENS
 "Initial" 0.1 0 -7500403 true "" ""
 "Current" 0.1 1 -2674135 true "" ""
 
-TEXTBOX
-69
-198
-219
-217
-Running the model:
-15
-14
+SLIDER
+60
+127
+228
+160
+avg-connections
+avg-connections
+0
+10
+5
 1
+1
+NIL
+HORIZONTAL
 
 TEXTBOX
-73
+62
+61
+254
 79
-258
-102
 Setting the community:
 15
 14
 1
 
-SLIDER
+TEXTBOX
 70
-107
-242
-140
-num-agents
-num-agents
-0
-100
-50
+407
+220
+426
+Running the model:
+15
+14
 1
+
+SLIDER
+61
+263
+228
+296
+acceptance
+acceptance
+0
+1
+0.6
+0.1
 1
 NIL
 HORIZONTAL
+
+TEXTBOX
+64
+239
+244
+257
+Setting the individuals:
+15
+14
+1
+
+TEXTBOX
+61
+300
+235
+320
+Low <-- Moderate --> High
+12
+0
+1
+
+SWITCH
+60
+166
+228
+199
+Influencer?
+influencer?
+1
+1
+-1000
+
+SWITCH
+60
+331
+227
+364
+confirmation-bias?
+confirmation-bias?
+1
+1
+-1000
+
+TEXTBOX
+887
+20
+1037
+38
+MODEL FEATURE:
+14
+14
+1
+
+SWITCH
+897
+46
+1035
+79
+show-labels?
+show-labels?
+1
+1
+-1000
+
+SWITCH
+897
+83
+1035
+116
+show-links?
+show-links?
+0
+1
+-1000
+
+INPUTBOX
+1050
+48
+1199
+108
+monitor-who
+0
+1
+0
+Number
+
+PLOT
+884
+152
+1240
+272
+individual-opinion-who
+NIL
+0
+0
+10
+-1
+1
+true
+false
+"" ""
+PENS
+"default" 1 0 -16777216 true "" "plot who-opinion"
 @#$#@#$#@
 ## WHAT IS IT?
 This model demonstrates how opinions within a community change over time. Individuals' decisions are influenced by two main factors: personal needs (such as experiences and values) and social influences (Antosz et al., 2019). At the outset, each person's opinion is largely shaped by their personal needs. However, as they engage with others in the community, their opinions evolve through these social interactions.
@@ -578,6 +761,15 @@ To use the model, you first need to set up the community, which determines the c
 * **"num-agents"** parameter allows you to specify the number of agents within the community.
 
 * **"avg-connections"**  represents the average number of connections (or links) that individuals establish with other agents. The influence of norms and the level of individual social satisfaction heavily depend on these connections. By default, agents are initially set to have five connections. It’s important to understand that this average does not mean every agent will have exactly five connections—some may have more, while others may have fewer. You can adjust this average number of connections using a slider, with a range from 0 to 10. 
+
+* **"influencer"** If a influencer is present, blue star represents influencer with an opposing opinion, gray represents a neutral stance, and red represents a supporting opinion
+
+**Setting the individual**
+
+* **"acceptance"** refers to a person's openness to different opinions and their ability to adapt through social interactions. The higher an individual's level of acceptance, the more likely they are to consider differing opinions reasonable and acceptable. This also makes them more willing to engage with diverse perspectives, increasing the chances of adjusting their views and reaching a shared understanding.
+
+* **"level-of-involvement"** This parameter represents an individual's ego-involvement in an issue. Higher levels of involvement reduce the range of non-commitment, meaning individuals hold stronger opinions and are less likely to remain undecided.
+
 
 **Running the model**
 
