@@ -832,11 +832,11 @@ In this conceptual framework, the visual elements are organized according to a s
 
 ## CREDITS AND REFERENCES
 
-* Antosz P, Jager W, Polhill G, Salt D, Alonso-Betanzos A, Sánchez-Maroño N, Guijarro-Berdiñas B, Rodríguez A. Simulation model implementing different relevant layers of social innovation, human choice behaviour and habitual structures. SMARTEES Deliverable. 2019.
+* Antosz P, Jager W, Polhill G, Salt D, Alonso-Betanzos A, Sánchez-Maroño N, Guijarro-Berdiñas B, Rodríguez A. SimulationTools.Simulation model implementing different relevant layers of social innovation, human choice behaviour and habitual structures. SMARTEES Deliverable. 2019.
 
 * Jager, Wander, and Frédéric Amblard. "A dynamical perspective on attitude change." NAACSOS (North American Association for Computational Social and Organizational Science) Conference, Pittsburgh. 2004.
 
-* Li, Teng, and Wander Jager. "How Availability Heuristic, Confirmation Bias and Fear May Drive Societal Polarisation: An Opinion Dynamics Simulation of the Case of COVID-19 Vaccination." Journal of Artificial Societies and Social Simulation 26.4 (2023): 2.
+* Li, Teng, and Wander Jager. "How Availability Heuristic, Confirmation Bias and Fear May Drive Societal Polarisation: An Opinion Dynamics SimulationTools.Simulation of the Case of COVID-19 Vaccination." Journal of Artificial Societies and Social SimulationTools.Simulation 26.4 (2023): 2.
 
 ## COPYRIGHT AND LICENSE
 This model was created by Shaoni Wang as part of the project ActIPLEx: Action for Interactive Anti-Polarisation Learning Experiences for a Better Democracy. ACTiSS was an EU Erasmus project aimed to combat social polarisation among young people by educating them about the dangers of polarisation and increasing their understanding of the mechanisms responsible for the process. 

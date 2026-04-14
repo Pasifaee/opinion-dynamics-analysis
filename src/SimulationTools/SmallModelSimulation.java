@@ -1,3 +1,6 @@
+package SimulationTools;
+
+import SimulationTools.Config.SmallConfig;
 import org.nlogo.core.LogoList;
 
 import java.io.IOException;
