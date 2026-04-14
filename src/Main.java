@@ -2,18 +2,27 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+// 100 simulations x 200 steps   = 86s
+// 20 simulations x 5000 steps   = 182s
 public class Main {
-    private static final int NUM_STEPS = 1;
+    private static final int NUM_STEPS = 5000;
+    private static final int NUM_SIMULATIONS = 20;
 
     public static void main(String[] args) {
-        List<Double>[] opinionDistributions = getOpinionDistributions(5);
-        Util.matrixToCSV("collectedData/oppinion_distributions.csv", opinionDistributions);
-        System.out.println("finished?");
+        long start = System.nanoTime();
+
+        List<Double>[] opinionDistributions = getOpinionDistributions(NUM_SIMULATIONS);
+        Util.matrixToCSV("collectedData/opinion_distributions.csv", opinionDistributions);
+
+        long end = System.nanoTime();
+        long durationNs = end - start;
+        double durationS = durationNs / 1_000_000_000.0;
+        System.out.println("Execution time: " + durationS + " s");
     }
 
-    private static List<Double>[] getOpinionDistributions(int howMany) {
-        List<Double>[] opinionDistributions = (List<Double>[]) new ArrayList[howMany];
-        for (int i = 0; i < howMany; i++) {
+    private static List<Double>[] getOpinionDistributions(int numSimulations) {
+        List<Double>[] opinionDistributions = (List<Double>[]) new ArrayList[numSimulations];
+        for (int i = 0; i < numSimulations; i++) {
             if (i % 10 == 0) {
                 System.out.println(i + " steps completed");
             }
