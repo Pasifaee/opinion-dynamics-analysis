@@ -1,6 +1,6 @@
 package SimulationTools;
 
-import au.com.bytecode.opencsv.CSVWriter;
+import com.opencsv.CSVWriter;
 import org.nlogo.core.LogoList;
 
 import java.io.File;

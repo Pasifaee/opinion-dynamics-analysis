@@ -30,7 +30,7 @@ bin/
 .DS_Store
 
 ###
-/NetLogo-6.4.0/
+/netlogo-src/
 /.idea/
 /collectedData/
 /models/Model 1-experiment 3.nlogo
