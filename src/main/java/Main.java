@@ -33,7 +33,6 @@ public class Main {
             try {
                 SmallConfig defaultConfig = new SmallConfig();
                 SmallModelSimulation simulation = new SmallModelSimulation(defaultConfig);
-                simulation.setInitialConditions();
                 simulation.setup();
                 simulation.step(NUM_STEPS);
                 opinionDistributions[i] = simulation.getOpinionDistribution();

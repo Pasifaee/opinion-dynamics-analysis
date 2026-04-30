@@ -15,7 +15,8 @@ public class BigModelSimulation extends Simulation {
         this.config = config;
     }
 
-    public void setInitialConditions() {
+    @Override
+    protected void setInitialConditions() {
         checkIfStillRunning();
         super.getWorkspace().command("set num-agents " + config.numAgents());
         super.getWorkspace().command("set avg-connections " + config.avgConnections());
@@ -23,6 +24,16 @@ public class BigModelSimulation extends Simulation {
         super.getWorkspace().command("set influencer? " + (config.includeInfluencer() ? "true" : "false"));
         super.getWorkspace().command("set confirmation-bias? "
                 + (config.includeConfirmationBias() ? "true" : "false"));
+    }
+
+    @Override
+    public boolean checkConfig() {
+        boolean checkResult = ((double) getWorkspace().report("num-agents") == config.numAgents());
+        checkResult &= ((double) getWorkspace().report("avg-connections") == config.avgConnections());
+        checkResult &= ((double) getWorkspace().report("acceptance") == config.acceptanceLevel());
+        checkResult &= ((boolean) getWorkspace().report("influencer?") == config.includeInfluencer());
+        checkResult &= ((boolean) getWorkspace().report("confirmation-bias?") == config.includeConfirmationBias());
+        return checkResult;
     }
 
     public List<Double> getOpinionDistribution() {

@@ -4,7 +4,7 @@ import org.nlogo.headless.HeadlessWorkspace;
 
 import java.io.IOException;
 
-public class Simulation {
+public abstract class Simulation {
     private final HeadlessWorkspace workspace;
     private boolean ENDED = false;
 
@@ -23,8 +23,13 @@ public class Simulation {
         }
     }
 
+    public abstract boolean checkConfig();
+
+    protected abstract void setInitialConditions();
+
     public void setup() {
         checkIfStillRunning();
+        setInitialConditions();
         workspace.command("setup");
     }
 

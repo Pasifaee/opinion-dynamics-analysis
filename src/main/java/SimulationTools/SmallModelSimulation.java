@@ -14,10 +14,22 @@ public class SmallModelSimulation extends Simulation {
         this.config = config;
     }
 
-    public void setInitialConditions() {
+    @Override
+    protected void setInitialConditions() {
         checkIfStillRunning();
         super.getWorkspace().command("set num-agents " + config.numAgents());
         super.getWorkspace().command("set avg-connections " + config.avgConnections());
+    }
+
+    public SmallConfig getConfig() {
+        return config;
+    }
+
+    @Override
+    public boolean checkConfig() {
+        boolean checkResult = ((double) getWorkspace().report("num-agents") == config.numAgents());
+        checkResult &= ((double) getWorkspace().report("avg-connections") == config.avgConnections());
+        return checkResult;
     }
 
     public List<Double> getOpinionDistribution() {
