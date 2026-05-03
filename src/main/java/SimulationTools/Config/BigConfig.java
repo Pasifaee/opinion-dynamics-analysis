@@ -1,6 +1,13 @@
 package SimulationTools.Config;
 
-public record BigConfig(int numAgents, int avgConnections, double acceptanceLevel, boolean includeConfirmationBias, boolean includeInfluencer) {
+import SimulationTools.OpinionModelSimulation.BigModelSimulation;
+import SimulationTools.OpinionModelSimulation.OpinionModelSimulation;
+
+import java.io.IOException;
+import java.util.List;
+
+public record BigConfig(int numAgents, int avgConnections, double acceptanceLevel, boolean includeConfirmationBias,
+                        boolean includeInfluencer) implements Config {
     public BigConfig {
         if (numAgents < 0 || numAgents > 100) {
             throw new IllegalArgumentException("Number of agents must be between 0 and 100.");
@@ -47,5 +54,17 @@ public record BigConfig(int numAgents, int avgConnections, double acceptanceLeve
 
     public BigConfig(SmallConfig smallConfig, double acceptanceLevel, boolean includeConfirmationBias, boolean includeInfluencer) {
         this(smallConfig.numAgents(), smallConfig.avgConnections(), acceptanceLevel, includeConfirmationBias, includeInfluencer);
+    }
+
+    @Override
+    public List<String> valuesToString() {
+        return List.of(String.valueOf(this.numAgents()), String.valueOf(this.avgConnections()),
+                String.valueOf(this.acceptanceLevel()), String.valueOf(this.includeConfirmationBias()),
+                String.valueOf(this.includeInfluencer()));
+    }
+
+    @Override
+    public OpinionModelSimulation buildSimulation() throws IOException {
+        return new BigModelSimulation(this);
     }
 }
