@@ -1,13 +1,10 @@
-package SimulationTools;
+package SimulationTools.OpinionModelSimulation;
 
 import SimulationTools.Config.BigConfig;
-import SimulationTools.Config.SmallConfig;
-import org.nlogo.core.LogoList;
 
 import java.io.IOException;
-import java.util.List;
 
-public class BigModelSimulation extends Simulation {
+public class BigModelSimulation extends OpinionModelSimulation {
     private final BigConfig config;
 
     public BigModelSimulation(BigConfig config) throws IOException {
@@ -23,7 +20,7 @@ public class BigModelSimulation extends Simulation {
         super.getWorkspace().command("set acceptance " + config.acceptanceLevel());
         super.getWorkspace().command("set influencer? " + (config.includeInfluencer() ? "true" : "false"));
         super.getWorkspace().command("set confirmation-bias? "
-                + (config.includeConfirmationBias() ? "true" : "false"));
+                + (this.config.includeConfirmationBias() ? "true" : "false"));
     }
 
     @Override
@@ -34,10 +31,5 @@ public class BigModelSimulation extends Simulation {
         checkResult &= ((boolean) getWorkspace().report("influencer?") == config.includeInfluencer());
         checkResult &= ((boolean) getWorkspace().report("confirmation-bias?") == config.includeConfirmationBias());
         return checkResult;
-    }
-
-    public List<Double> getOpinionDistribution() {
-        checkIfStillRunning();
-        return Util.logoListToArray((LogoList) getWorkspace().report("calculate-percentages \"opinion\""));
     }
 }

@@ -25,7 +25,7 @@ public record BigConfig(int numAgents, int avgConnections, double acceptanceLeve
     }
 
     public BigConfig(int numAgents) {
-        this(numAgents, 5,  0.6, false, false);
+        this(numAgents, 5, 0.6, false, false);
     }
 
     public BigConfig(int numAgents, int avgConnections) {

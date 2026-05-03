@@ -1,6 +1,5 @@
 package SimulationTools.Config;
 
-import SimulationTools.OpinionModelSimulation.BigModelSimulation;
 import SimulationTools.OpinionModelSimulation.OpinionModelSimulation;
 import SimulationTools.OpinionModelSimulation.SmallModelSimulation;
 

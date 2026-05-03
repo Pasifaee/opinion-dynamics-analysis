@@ -1,8 +1,8 @@
-import SimulationTools.BigModelSimulation;
+import SimulationTools.OpinionModelSimulation.BigModelSimulation;
 import SimulationTools.Config.BigConfig;
 import SimulationTools.Config.SmallConfig;
-import SimulationTools.Simulation;
-import SimulationTools.SmallModelSimulation;
+import SimulationTools.OpinionModelSimulation.OpinionModelSimulation;
+import SimulationTools.OpinionModelSimulation.SmallModelSimulation;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -11,11 +11,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SimulationTest {
 
-    SmallConfig config = new SmallConfig(40, 2);
+    final SmallConfig config = new SmallConfig(40, 2);
 
     @Test
     void setInitialConditions() throws IOException, InterruptedException {
-        Simulation[] simulations = {
+        OpinionModelSimulation[] simulations = {
                 new SmallModelSimulation(new SmallConfig()),
                 new SmallModelSimulation(config),
                 new BigModelSimulation(new BigConfig()),
@@ -23,7 +23,7 @@ class SimulationTest {
                 new BigModelSimulation(new BigConfig(config, 0.45, true))
         };
 
-        for (Simulation s : simulations) {
+        for (OpinionModelSimulation s : simulations) {
             s.setup();
             assertTrue(s.checkConfig());
             s.step(50);
