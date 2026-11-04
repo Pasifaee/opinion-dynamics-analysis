@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-DATA_FOLDER_PATH = ("../opinionDistributionsCSV/")
+DATA_FOLDER_PATH = "../opinionDistributionsCSV/"
 BINS_NUM = 21 # Number of bins in the frequency histograms located in the data files.
 PARAMS = ["num-agents", "avg-connections", "acceptance", "confirmation-bias?"] # Parameters of the model
 
@@ -32,6 +32,7 @@ def get_data_frame_from_a_file(file_name, relative_folder_path) -> pd.DataFrame:
     denoting the simulations' parameters (initial conditions) and a column for standard deviation of outcome opinion
     distributions. Assumes that the file name follows the convention
     "[num-steps]steps-[num-agents]-[avg-connections]-[acceptance]-[confirmation-bias?]-[include-influencer?].csv".
+    :param file_name: Name of the file.
     :param relative_folder_path: Relative path to folder containing the simulation outcomes data from the current
     folder.
     :return: Data frame containing simulation data from the given file.
@@ -55,46 +56,37 @@ def get_data_frame_from_a_file(file_name, relative_folder_path) -> pd.DataFrame:
 
     return df_from_file
 
-def merge_data_files(relative_folder_path) -> pd.DataFrame:
+def build_data_frame_from_files(relative_folder_path) -> pd.DataFrame:
     """
     Writes CSV data from all the simulation outcomes files located at folder_path into one dataframe.
     :param relative_folder_path: Relative path to folder containing the simulation outcomes data from the current
     location.
     :return: Data frame containing all simulation data.
     """
-    # Creating data frame with columns for parameters, frequency histogram bins and standard deviation of the histogram.
-    params = ["num-agents", "avg-connections", "acceptance", "confirmation-bias?"]
-    data_frame = pd.DataFrame(columns=[*params, *["bin" + str(i) for i in range(BINS_NUM)], "std"])
+    # # Creating data frame with columns for parameters, frequency histogram bins and standard deviation of the histogram.
+    # params = ["num-agents", "avg-connections", "acceptance", "confirmation-bias?"]
+    # opinions_df = pd.DataFrame(columns=[*params, *["bin" + str(i) for i in range(BINS_NUM)], "std"])
 
+    data_frames_from_files = []
     # Enumerating over data files.
     folder_entries = os.scandir(relative_folder_path)
     for entry in folder_entries:
         file_name = entry.name if entry.is_file() else None
         if file_name:
-            # print(get_data_frame_from_a_file(file_name, relative_folder_path).head())
-            break
+            data_frames_from_files.append(get_data_frame_from_a_file(file_name, relative_folder_path))
 
-    return data_frame
-
-
-def create_opinion_dynamics_dataframe() -> pd.DataFrame:
-    opinions_df = pd.read_csv("../opinionDistributionsCSV/2000steps-100-5-0.5-false-false.csv", sep=",", encoding="utf-8", header=None)
-    # Naming columns containing histogram frequencies as bins.
-    opinions_df.columns = ["bin" + str(i) for i in range(opinions_df.shape[1])]
-    opinions_df /= 100 # Getting rid of the percentages.
-
-    # Adding a standard deviation column.
-    opinions_df["std"] = opinions_df.apply(get_std_from_frequency_histogram,
-                                           args=(np.float64(MIN_OPINION_VALUE), np.float64(MAX_OPINION_VALUE)), axis=1)
-
-    return opinions_df
+    return pd.concat(data_frames_from_files)
 
 
 def main():
     ## Debug
     # print(get_std_from_frequency_histogram(df.iloc[0] / 100, min_value=np.float64(-1), max_value=np.float64(1.05)))
     # print(create_opinion_dynamics_dataframe().head())
-    merge_data_files(DATA_FOLDER_PATH)
+    opinions_df = build_data_frame_from_files(DATA_FOLDER_PATH)
+    print(opinions_df.head())
+    print(opinions_df.columns)
+    print(opinions_df.shape)
+    print(opinions_df.describe())
     ##
 
 if __name__ == "__main__":
@@ -102,7 +94,6 @@ if __name__ == "__main__":
 
 '''
 # TODO: narysować wykres
-# TODO: policzyć średnią wariancję
 # TODO: grupować dla różnych warunków początkowych
 '''
 '''
