@@ -5,12 +5,12 @@ import numpy as np
 import pandas as pd
 
 DATA_FOLDER_PATH = ("../opinionDistributionsCSV/")
+BINS_NUM = 21 # Number of bins in the frequency histograms located in the data files.
+PARAMS = ["num-agents", "avg-connections", "acceptance", "confirmation-bias?"] # Parameters of the model
 
 # Minimum and maximum values of the opinion range defined in the model: [-1, 1.05].
 MIN_OPINION_VALUE = np.float64(-1)
 MAX_OPINION_VALUE = np.float64(1.05)
-# Number of bins in the frequency histograms located in the data files.
-BINS_NUM = 21
 
 def get_std_from_frequency_histogram(frequencies: pd.Series, min_value: np.float64, max_value: np.float64) -> np.float64:
     """
@@ -26,33 +26,56 @@ def get_std_from_frequency_histogram(frequencies: pd.Series, min_value: np.float
     variance = np.average((values - average) ** 2, weights=frequencies)
     return np.sqrt(variance)
 
-
-def merge_data_files(relative_folder_path) -> pd.DataFrame:
+def get_data_frame_from_a_file(file_name, relative_folder_path) -> pd.DataFrame:
     """
-    Writes CSV data from all the simulation outcomes files located at folder_path into one dataframe. Adds columns
-    denoting each simulation's parameters (initial conditions). Assumes that the file names follow the convention
+    Writes CSV data from the given simulations outcome file located at folder_path into a dataframe. Adds columns
+    denoting the simulations' parameters (initial conditions) and a column for standard deviation of outcome opinion
+    distributions. Assumes that the file name follows the convention
     "[num-steps]steps-[num-agents]-[avg-connections]-[acceptance]-[confirmation-bias?]-[include-influencer?].csv".
     :param relative_folder_path: Relative path to folder containing the simulation outcomes data from the current
     folder.
+    :return: Data frame containing simulation data from the given file.
+    """
+    ## Getting parameter values from the file name. Ignoring the first and last parameter ([num-steps]
+    # and [include-influencer?]).
+    params_values_str = file_name.removesuffix(".csv")
+    params_values = dict(zip(PARAMS, params_values_str.split("-")[1:-1]))
+
+    ## Creating a data frame from the file.
+    df_from_file = pd.read_csv(relative_folder_path + file_name, sep=",", encoding="utf-8", header=None)
+    # Naming columns containing histogram frequencies as bins.
+    df_from_file.columns = ["bin" + str(i) for i in range(BINS_NUM)]
+    df_from_file /= 100 # Getting rid of the percentages.
+    df_from_file["std"] = df_from_file.apply(get_std_from_frequency_histogram,
+                                             args=(np.float64(MIN_OPINION_VALUE),
+                                                   np.float64(MAX_OPINION_VALUE)), axis=1)
+    # Adding the same values of parameters columns for all rows.
+    for (param, param_value) in reversed(params_values.items()):
+        df_from_file.insert(0, param, param_value)
+
+    return df_from_file
+
+def merge_data_files(relative_folder_path) -> pd.DataFrame:
+    """
+    Writes CSV data from all the simulation outcomes files located at folder_path into one dataframe.
+    :param relative_folder_path: Relative path to folder containing the simulation outcomes data from the current
+    location.
     :return: Data frame containing all simulation data.
     """
     # Creating data frame with columns for parameters, frequency histogram bins and standard deviation of the histogram.
-    data_frame = pd.DataFrame(columns=["num-agents", "avg-connections", "acceptance", "confirmation-bias?",
-                                       *["bin" + str(i) for i in range(BINS_NUM)], "std"])
-    print(data_frame)
-    params = ["num-agents", "avg-connections", "acceptance", "confirmation-bias?", "include-influencer?"]
+    params = ["num-agents", "avg-connections", "acceptance", "confirmation-bias?"]
+    data_frame = pd.DataFrame(columns=[*params, *["bin" + str(i) for i in range(BINS_NUM)], "std"])
+
+    # Enumerating over data files.
     folder_entries = os.scandir(relative_folder_path)
     for entry in folder_entries:
         file_name = entry.name if entry.is_file() else None
         if file_name:
-            params_values_str = file_name.removesuffix(".csv")
-            # Getting parameter values. Ignoring the first and last parameter ([num-steps] and [include-influencer?]).
-            params_values = params_values_str.split("-")[1:-1]
-
-            df_from_file = pd.read_csv(relative_folder_path + file_name, sep=",", encoding="utf-8", header=None)
-            # print(df_from_file.head())
+            # print(get_data_frame_from_a_file(file_name, relative_folder_path).head())
+            break
 
     return data_frame
+
 
 def create_opinion_dynamics_dataframe() -> pd.DataFrame:
     opinions_df = pd.read_csv("../opinionDistributionsCSV/2000steps-100-5-0.5-false-false.csv", sep=",", encoding="utf-8", header=None)
