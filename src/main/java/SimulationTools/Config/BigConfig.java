@@ -9,8 +9,8 @@ import java.util.List;
 public record BigConfig(int numAgents, int avgConnections, double acceptanceLevel, boolean includeConfirmationBias,
                         boolean includeInfluencer) implements Config {
     public BigConfig {
-        if (numAgents < 0 || numAgents > 100) {
-            throw new IllegalArgumentException("Number of agents must be between 0 and 100.");
+        if (numAgents < 0 || numAgents > 300) {
+            throw new IllegalArgumentException("Number of agents must be between 0 and 300.");
         }
         if (avgConnections < 0 || avgConnections > 10) {
             throw new IllegalArgumentException("Average connections must be between 0 and 10.");

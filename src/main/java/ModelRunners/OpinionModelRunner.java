@@ -9,16 +9,15 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 public final class OpinionModelRunner {
-    private static String opinionDistributionFileName(Config config) {
-        return String.join("-", config.valuesToString()) + ".csv";
+    private static String opinionDistributionFileName(int numSteps, Config config) {
+        return numSteps + "steps-" + String.join("-", config.valuesToString()) + ".csv";
     }
 
     /// Gets opinion distributions from running multiple simulations and writes them into a CSV file specified with
     /// 'folderPath'.
     public static void getOpinionDistributionsCSV(String folderPath, int numSteps, int numSimulations, Config config) {
-        String filePath = folderPath + "/" + opinionDistributionFileName(config);
+        String filePath = folderPath + "/" + opinionDistributionFileName(numSteps, config);
         List<List<Double>> opinionDistributions = new ArrayList<>();
-        System.out.println("Starting simulations...");
         IntStream.range(0, numSimulations).forEach(i -> {
             try {
                 OpinionModelSimulation simulation = config.buildSimulation();
