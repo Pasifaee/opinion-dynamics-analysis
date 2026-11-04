@@ -1,10 +1,16 @@
+import os
+
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-# Minimum and maximum values of the opinion range defined in the model: [-1, 1.05]
+DATA_FOLDER_PATH = ("../opinionDistributionsCSV/")
+
+# Minimum and maximum values of the opinion range defined in the model: [-1, 1.05].
 MIN_OPINION_VALUE = np.float64(-1)
 MAX_OPINION_VALUE = np.float64(1.05)
+# Number of bins in the frequency histograms located in the data files.
+BINS_NUM = 21
 
 def get_std_from_frequency_histogram(frequencies: pd.Series, min_value: np.float64, max_value: np.float64) -> np.float64:
     """
@@ -14,13 +20,39 @@ def get_std_from_frequency_histogram(frequencies: pd.Series, min_value: np.float
     :param max_value: Maximum value (of the last bin).
     :return: Approximated standard deviation.
     """
-    bins_num = len(frequencies)
-    bin_width = (max_value - min_value) / bins_num
-    values = np.array([min_value + i * bin_width + bin_width / 2 for i in range(bins_num)])
+    bin_width = (max_value - min_value) / BINS_NUM
+    values = np.array([min_value + i * bin_width + bin_width / 2 for i in range(BINS_NUM)])
     average = np.average(values, weights=frequencies)
     variance = np.average((values - average) ** 2, weights=frequencies)
     return np.sqrt(variance)
 
+
+def merge_data_files(relative_folder_path) -> pd.DataFrame:
+    """
+    Writes CSV data from all the simulation outcomes files located at folder_path into one dataframe. Adds columns
+    denoting each simulation's parameters (initial conditions). Assumes that the file names follow the convention
+    "[num-steps]steps-[num-agents]-[avg-connections]-[acceptance]-[confirmation-bias?]-[include-influencer?].csv".
+    :param relative_folder_path: Relative path to folder containing the simulation outcomes data from the current
+    folder.
+    :return: Data frame containing all simulation data.
+    """
+    # Creating data frame with columns for parameters, frequency histogram bins and standard deviation of the histogram.
+    data_frame = pd.DataFrame(columns=["num-agents", "avg-connections", "acceptance", "confirmation-bias?",
+                                       *["bin" + str(i) for i in range(BINS_NUM)], "std"])
+    print(data_frame)
+    params = ["num-agents", "avg-connections", "acceptance", "confirmation-bias?", "include-influencer?"]
+    folder_entries = os.scandir(relative_folder_path)
+    for entry in folder_entries:
+        file_name = entry.name if entry.is_file() else None
+        if file_name:
+            params_values_str = file_name.removesuffix(".csv")
+            # Getting parameter values. Ignoring the first and last parameter ([num-steps] and [include-influencer?]).
+            params_values = params_values_str.split("-")[1:-1]
+
+            df_from_file = pd.read_csv(relative_folder_path + file_name, sep=",", encoding="utf-8", header=None)
+            # print(df_from_file.head())
+
+    return data_frame
 
 def create_opinion_dynamics_dataframe() -> pd.DataFrame:
     opinions_df = pd.read_csv("../opinionDistributionsCSV/2000steps-100-5-0.5-false-false.csv", sep=",", encoding="utf-8", header=None)
@@ -38,7 +70,8 @@ def create_opinion_dynamics_dataframe() -> pd.DataFrame:
 def main():
     ## Debug
     # print(get_std_from_frequency_histogram(df.iloc[0] / 100, min_value=np.float64(-1), max_value=np.float64(1.05)))
-    print(create_opinion_dynamics_dataframe().head())
+    # print(create_opinion_dynamics_dataframe().head())
+    merge_data_files(DATA_FOLDER_PATH)
     ##
 
 if __name__ == "__main__":
