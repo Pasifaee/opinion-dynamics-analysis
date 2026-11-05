@@ -329,7 +329,7 @@ def main():
     # Replace the demo dataframe with your own data when using the script.
     # demo_output_dir = "demo"
     # print(make_all_tables(make_demo_dataframe(), demo_output_dir, color_by_order=True))
-    output_dir = "plots"
+    output_dir = "../plots"
     print(make_all_tables(get_mean_stds(), output_dir, color_by_order=True))
 
 
