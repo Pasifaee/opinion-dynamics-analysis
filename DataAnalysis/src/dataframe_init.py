@@ -3,7 +3,7 @@ import os
 import numpy as np
 import pandas as pd
 
-DATA_FOLDER_PATH = "../../opinionDistributionsCSV/"
+DATA_FOLDER_PATH = "../../data/"
 BINS_NUM = 21  # Number of bins in the frequency histograms located in the data files.
 PARAMS = ["num-agents", "avg-connections", "acceptance", "confirmation-bias?"]  # Parameters of the model
 
