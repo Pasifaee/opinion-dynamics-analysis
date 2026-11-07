@@ -1,26 +1,44 @@
 import pandas as pd
 
 from dataframe_init import PARAMS, build_opinions_dataframe
+from plot_confirmation_bias_effects import make_all_plots, make_combined_plot
 from plot_parameter_effects import make_all_tables
 
 
-def get_mean_stds() -> pd.DataFrame:
+def get_mean_stds_df(opinions_df: pd.DataFrame) -> pd.DataFrame:
     """
     Groups opinions dataframe by parameter combinations and computes a mean of standard deviation ('std') column for
     each group. Builds a dataframe containing the results.
-    :return: Dataframe with columns for each parameter and 'std' column containing mean standard deviation of opinion
-    distributions for the parameters combination given by the columns.
+    :return: Opinions dataframe with columns for each parameter and 'std' column containing mean standard deviation
+    of opinion distributions for the parameters combination given by the columns.
     """
-    opinions_df = build_opinions_dataframe()
     group_means = opinions_df.groupby(PARAMS).mean()
-    group_means = group_means.reset_index().drop(columns=group_means.columns[4:-1])
+    group_means = group_means.reset_index().drop(columns=group_means.columns[:-1])
 
     return group_means
 
 
+def get_confirmation_bias_effect_df(mean_stds: pd.DataFrame) -> pd.DataFrame:
+    """
+    Transposes opinions dataframe by replacing "confirmation-bias?" and "std" columns with columns "std-conf-bias" and
+    "std-no-conf-bias" (standard deviation when confirmation bias is turned on and off).
+    :param mean_stds: Opinions dataframe with means of standard deviations for each parameters combination.
+    :return: Transposed opinions dataframe.
+    """
+    return (mean_stds.pivot(index=["num-agents", "avg-connections", "acceptance"],columns="confirmation-bias?",
+                            values="std").rename(columns={True: "std-conf-bias", False: "std-no-conf-bias"})
+            .reset_index()).rename_axis(columns=None)
+
+
 def main():
-    output_dir = "../plots"
-    print(make_all_tables(get_mean_stds(), output_dir, color_by_order=True))
+    opinions_dataframe = build_opinions_dataframe()
+    # Generating tables.
+    opinions_mean_stds_dataframe = get_mean_stds_df(opinions_dataframe)
+    print(make_all_tables(opinions_mean_stds_dataframe, output_dir="../plots", color_by_order=True))
+    # Generating plots.
+    opinions_conf_bias_effect_dataframe = get_confirmation_bias_effect_df(opinions_mean_stds_dataframe)
+    print(make_all_plots(opinions_conf_bias_effect_dataframe, output_dir="../plots"))
+    make_combined_plot(opinions_conf_bias_effect_dataframe, "../plots/plot_combined.png")
 
 
 if __name__ == "__main__":
