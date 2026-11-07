@@ -13,6 +13,11 @@ columns of a table are the values of the two remaining parameters. Each cell sho
 
 The input dataframe is expected to contain exactly one row per combination of
 parameter values and strictly positive 'std' values.
+
+All the tables are meant to be placed in the same paper, so they have exactly the
+same dimensions: the size of the image and the layout of the table depend only on
+the dataframe and on the options, never on the main parameter or the content of
+the table (see create_table_figure).
 """
 
 import itertools
@@ -21,6 +26,8 @@ from typing import List, Tuple
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.axes import Axes
+from matplotlib.figure import Figure
 from matplotlib.patches import Patch
 from matplotlib.table import Table
 
@@ -35,6 +42,16 @@ ORDER_COLORS = {
     "other": "#e0e0e0",
 }
 HEADER_COLOR = "#eeeeee"
+
+# Dimensions of the tables (in inches). They are fixed, so that all the tables
+# have the same size and layout. The row labels have the same width as a column.
+CELL_WIDTH_INCHES = 2.5
+CELL_HEIGHT_INCHES = 0.75
+# Space between the edge of the image and the table.
+EDGE_MARGIN_INCHES = 0.05
+# Space reserved above the table for the title and below it for the legend.
+TITLE_MARGIN_INCHES = 0.5
+LEGEND_MARGIN_INCHES = 0.7
 
 
 def compute_characteristics(
@@ -110,6 +127,32 @@ def build_cell_contents(
     return cell_texts, cell_orders
 
 
+def add_row_label_cells(table: Table, row_labels: List[str]) -> None:
+    """Adds the column of cells with the labels of the rows.
+
+    The cells are added by hand, instead of using the row labels of matplotlib,
+    because matplotlib sets the width of that column from the text in it, so the
+    layout of the table would depend on the content. Here the column has exactly
+    the width of the other columns.
+
+    Args:
+        table: Matplotlib table to which the cells are added.
+        row_labels: Labels of the rows, from the first row to the last one.
+    """
+    # The cells copy the size of the first column header cell.
+    reference_cell = table[0, 0]
+    for row_index, label in enumerate(row_labels, start=1):
+        table.add_cell(
+            row_index,
+            -1,
+            width=reference_cell.get_width(),
+            height=reference_cell.get_height(),
+            text=label,
+            loc="center",
+            facecolor=HEADER_COLOR,
+        )
+
+
 def add_corner_cell(table: Table, row_parameter: str, column_parameter: str) -> None:
     """Adds the top-left cell that names the row and column parameters.
 
@@ -158,6 +201,54 @@ def style_cells(
             cell.set_facecolor(ORDER_COLORS[cell_orders[row_index - 1][column_index]])
 
 
+def create_table_figure(
+        df: pd.DataFrame, show_title: bool, show_legend: bool
+) -> Tuple[Figure, Axes]:
+    """Creates a figure and axes of a fixed size and layout for a table.
+
+    The size of the figure depends only on the number of values of the parameters
+    in the whole dataframe and on whether there is a title and a legend. It does
+    not depend on the main parameter, on the confirmation-bias? value or on the
+    text in the table, so all the tables made from the same dataframe with the same
+    options have exactly the same dimensions. The axes are the area that the cells
+    of the table fill completely (the column labels are the first row of the cells);
+    the row labels are drawn in a column to the left of the axes, which has the same
+    width as the other columns. The title is placed above the table and the legend
+    below it.
+
+    Args:
+        df: Dataframe with one row per combination of parameter values.
+        show_title: Whether space for a title is reserved above the table.
+        show_legend: Whether space for a legend is reserved below the table.
+
+    Returns:
+        A tuple (figure, axes).
+    """
+    # The table is as large as needed for the parameter with the most values.
+    num_values = max(df[parameter].nunique() for parameter in PARAMETERS)
+    # The axes contain the columns of values and the row of the column labels.
+    axes_width = num_values * CELL_WIDTH_INCHES
+    axes_height = (num_values + 1) * CELL_HEIGHT_INCHES
+    top_margin = TITLE_MARGIN_INCHES if show_title else EDGE_MARGIN_INCHES
+    bottom_margin = LEGEND_MARGIN_INCHES if show_legend else EDGE_MARGIN_INCHES
+    # Space on the left of the axes for the column of the row labels.
+    left_margin = EDGE_MARGIN_INCHES + CELL_WIDTH_INCHES
+
+    figure_width = left_margin + axes_width + EDGE_MARGIN_INCHES
+    figure_height = axes_height + top_margin + bottom_margin
+    figure = plt.figure(figsize=(figure_width, figure_height))
+    axes = figure.add_axes(
+        [
+            left_margin / figure_width,
+            bottom_margin / figure_height,
+            axes_width / figure_width,
+            axes_height / figure_height,
+            ]
+    )
+    axes.axis("off")
+    return figure, axes
+
+
 def make_table(
         df: pd.DataFrame,
         main_parameter: str,
@@ -169,6 +260,9 @@ def make_table(
         dpi: int = 300,
 ) -> None:
     """Creates one table image for a main parameter and a confirmation-bias? value.
+
+    The image has a fixed size (see create_table_figure) and is not cropped, so
+    all the tables made with the same dataframe and options have the same size.
 
     Args:
         df: Dataframe with one row per combination of parameter values.
@@ -192,21 +286,17 @@ def make_table(
         data, main_parameter, row_parameter, column_parameter, decimals
     )
 
-    figure_width = 2.6 * len(column_values) + 2.0
-    figure_height = 0.62 * (len(row_values) + 1) + 1.3
-    figure, axes = plt.subplots(figsize=(figure_width, figure_height))
-    axes.axis("off")
-
+    figure, axes = create_table_figure(df, show_title, color_by_order)
+    # The bounding box makes the cells fill the axes exactly, whatever the labels.
     table = axes.table(
         cellText=cell_texts,
-        rowLabels=[f"{value:g}" for value in row_values],
         colLabels=[f"{value:g}" for value in column_values],
         cellLoc="center",
-        loc="center",
+        bbox=[0, 0, 1, 1],
     )
+    add_row_label_cells(table, [f"{value:g}" for value in row_values])
     table.auto_set_font_size(False)
     table.set_fontsize(9)
-    table.scale(1, 3.2)
     add_corner_cell(table, row_parameter, column_parameter)
     style_cells(table, cell_orders, color_by_order)
 
@@ -222,10 +312,11 @@ def make_table(
             Patch(facecolor=color, edgecolor="black", linewidth=0.6, label=order)
             for order, color in ORDER_COLORS.items()
         ]
+        # The legend is placed just below the table, centred on it.
         axes.legend(
             handles=legend_handles,
-            loc="lower center",
-            bbox_to_anchor=(table_center_x, -0.06),
+            loc="upper center",
+            bbox_to_anchor=(table_center_x, -0.02),
             ncol=len(legend_handles),
             frameon=False,
             fontsize=9,
@@ -241,7 +332,8 @@ def make_table(
             x=table_center_x,
         )
 
-    figure.savefig(output_path, dpi=dpi, bbox_inches="tight")
+    # The image is saved without cropping, so its size does not depend on the content.
+    figure.savefig(output_path, dpi=dpi)
     plt.close(figure)
 
 
@@ -256,7 +348,7 @@ def make_all_tables(
     """Creates the tables for every main parameter and both bias values.
 
     One PNG file is written for each pair (main parameter, confirmation-bias?
-    value), i.e. 6 files in total.
+    value), i.e. 6 files in total. All of them have exactly the same dimensions.
 
     Args:
         df: Dataframe with the columns 'num-agents', 'avg-connections',

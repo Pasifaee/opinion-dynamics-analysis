@@ -6,8 +6,6 @@ import itertools
 
 import matplotlib
 
-import plot_parameter_effects
-
 # Use a non-interactive backend, so the tests work without a display.
 matplotlib.use("Agg")
 
@@ -15,12 +13,15 @@ import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 import pytest  # noqa: E402
 from matplotlib.colors import to_rgba  # noqa: E402
+from PIL import Image  # noqa: E402
 
+import plot_parameter_effects
 from plot_parameter_effects import (  # noqa: E402
     BIAS_COLUMN,
     ORDER_COLORS,
     STD_COLUMN,
     compute_characteristics,
+    make_all_tables,
     make_table,
 )
 
@@ -154,7 +155,7 @@ def full_dataframe():
     """Creates data with one row per combination of parameter values."""
     rows = []
     for num_agents, avg_connections, bias in itertools.product(
-        NUM_AGENTS, AVG_CONNECTIONS, (False, True)
+            NUM_AGENTS, AVG_CONNECTIONS, (False, True)
     ):
         patterns = PATTERNS_WITH_BIAS if bias else PATTERNS_WITHOUT_BIAS
         pattern = patterns[avg_connections]
@@ -249,33 +250,33 @@ def test_table_has_expected_shape(full_dataframe, captured_figures, tmp_path):
     "main_parameter, expected_corner, expected_columns, expected_rows",
     [
         (
-            "num-agents",
-            "avg-connections ↓ / acceptance →",
-            ["0.2", "0.5", "0.8"],
-            ["2", "5", "10"],
+                "num-agents",
+                "avg-connections ↓ / acceptance →",
+                ["0.2", "0.5", "0.8"],
+                ["2", "5", "10"],
         ),
         (
-            "avg-connections",
-            "num-agents ↓ / acceptance →",
-            ["0.2", "0.5", "0.8"],
-            ["40", "100", "250"],
+                "avg-connections",
+                "num-agents ↓ / acceptance →",
+                ["0.2", "0.5", "0.8"],
+                ["40", "100", "250"],
         ),
         (
-            "acceptance",
-            "num-agents ↓ / avg-connections →",
-            ["2", "5", "10"],
-            ["40", "100", "250"],
+                "acceptance",
+                "num-agents ↓ / avg-connections →",
+                ["2", "5", "10"],
+                ["40", "100", "250"],
         ),
     ],
 )
 def test_rows_and_columns_are_the_two_remaining_parameters(
-    full_dataframe,
-    captured_figures,
-    tmp_path,
-    main_parameter,
-    expected_corner,
-    expected_columns,
-    expected_rows,
+        full_dataframe,
+        captured_figures,
+        tmp_path,
+        main_parameter,
+        expected_corner,
+        expected_columns,
+        expected_rows,
 ):
     make_table(full_dataframe, main_parameter, False, str(tmp_path / "t.png"))
     (figure,) = captured_figures
@@ -286,7 +287,7 @@ def test_rows_and_columns_are_the_two_remaining_parameters(
 
 
 def test_cells_are_white_by_default_and_coloured_on_request(
-    full_dataframe, captured_figures, tmp_path
+        full_dataframe, captured_figures, tmp_path
 ):
     make_table(full_dataframe, "acceptance", False, str(tmp_path / "plain.png"))
     make_table(
@@ -330,7 +331,7 @@ def test_title_can_be_switched_off(full_dataframe, captured_figures, tmp_path):
 
 
 def test_decimals_option_changes_number_formatting(
-    full_dataframe, captured_figures, tmp_path
+        full_dataframe, captured_figures, tmp_path
 ):
     make_table(
         full_dataframe, "acceptance", False, str(tmp_path / "t.png"), decimals=1
@@ -339,3 +340,66 @@ def test_decimals_option_changes_number_formatting(
     assert read_table_texts(figure)[(1, 0)] == (
         "ascending\nmax - min: 0.6\nmax / min: 4.0"
     )
+
+
+# ---------------------------------------------------------------------------
+# Dimensions of the tables (they are placed together in one paper)
+# ---------------------------------------------------------------------------
+
+OPTION_SETS = [
+    {},
+    {"color_by_order": True},
+    {"show_title": False},
+    {"color_by_order": True, "show_title": False},
+]
+
+
+@pytest.mark.parametrize("options", OPTION_SETS)
+def test_all_tables_have_identical_dimensions(full_dataframe, tmp_path, options):
+    # The rows and columns of the tables are labelled with values of different
+    # width (for example 40, 100, 250 and 2, 5, 10), and the titles differ in length.
+    paths = make_all_tables(full_dataframe, str(tmp_path), **options)
+    assert len(paths) == 6
+    image_sizes = {Image.open(path).size for path in paths}
+    assert len(image_sizes) == 1
+
+
+def test_dimensions_do_not_depend_on_the_values_of_the_data(full_dataframe, tmp_path):
+    # Much longer labels of rows and columns must not change the dimensions.
+    long_values = full_dataframe.copy()
+    long_values["num-agents"] = long_values["num-agents"] * 1000
+    long_values["avg-connections"] = long_values["avg-connections"] * 1000
+    for directory in ("short", "long"):
+        (tmp_path / directory).mkdir()
+    paths = make_all_tables(full_dataframe, str(tmp_path / "short"))
+    paths += make_all_tables(long_values, str(tmp_path / "long"))
+    assert len({Image.open(path).size for path in paths}) == 1
+
+
+@pytest.mark.parametrize("options", OPTION_SETS)
+def test_nothing_is_cut_off_at_the_edge_of_the_image(
+        full_dataframe, captured_figures, tmp_path, options
+):
+    make_all_tables(full_dataframe, str(tmp_path), **options)
+    assert len(captured_figures) == 6
+    for figure in captured_figures:
+        figure.canvas.draw()
+        # The box around the table, the title and the legend, in inches.
+        content = figure.get_tightbbox(figure.canvas.get_renderer())
+        width, height = figure.get_size_inches()
+        assert content.x0 >= -1e-6
+        assert content.y0 >= -1e-6
+        assert content.x1 <= width + 1e-6
+        assert content.y1 <= height + 1e-6
+
+
+def test_all_tables_have_the_same_layout(full_dataframe, captured_figures, tmp_path):
+    make_all_tables(full_dataframe, str(tmp_path), color_by_order=True)
+    table_boxes = []
+    for figure in captured_figures:
+        figure.canvas.draw()
+        (table,) = figure.axes[0].tables
+        box = table.get_window_extent(figure.canvas.get_renderer())
+        table_boxes.append((box.x0, box.y0, box.x1, box.y1))
+    for box in table_boxes[1:]:
+        assert box == pytest.approx(table_boxes[0])
