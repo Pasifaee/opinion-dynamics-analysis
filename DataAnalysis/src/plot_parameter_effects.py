@@ -316,3 +316,8 @@ def make_demo_dataframe() -> pd.DataFrame:
         )
     return pd.DataFrame(rows)
 
+
+if __name__ == "__main__":
+    # Replace the demo dataframe with your own data when using the script.
+    demo_output_dir = "-"
+    print(make_all_tables(make_demo_dataframe(), demo_output_dir, color_by_order=True))
