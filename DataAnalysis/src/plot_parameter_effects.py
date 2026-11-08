@@ -366,7 +366,7 @@ def make_all_tables(
     output_paths = []
     for main_parameter, bias_value in itertools.product(PARAMETERS, [False, True]):
         output_path = (
-            f"{output_dir}/table_{main_parameter}_bias_{str(bias_value).lower()}.png"
+            f"{output_dir}/table_{main_parameter}_bias_{str(bias_value).lower()}.svg"
         )
         make_table(
             df,
@@ -411,5 +411,5 @@ def make_demo_dataframe() -> pd.DataFrame:
 
 if __name__ == "__main__":
     # Replace the demo dataframe with your own data when using the script.
-    demo_output_dir = "-"
+    demo_output_dir = "../table_illustration"
     print(make_all_tables(make_demo_dataframe(), demo_output_dir, color_by_order=True))

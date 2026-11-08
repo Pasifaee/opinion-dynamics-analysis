@@ -14,7 +14,6 @@ public abstract class OpinionModelSimulation {
     public OpinionModelSimulation(String pathToModel) throws IOException {
         this.workspace = HeadlessWorkspace.newInstance();
         this.workspace.open(pathToModel);
-//        this.config = config;
     }
 
     public abstract boolean checkConfig();

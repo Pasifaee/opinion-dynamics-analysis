@@ -38,7 +38,7 @@ def main():
     # Generating plots.
     opinions_conf_bias_effect_dataframe = get_confirmation_bias_effect_df(opinions_mean_stds_dataframe)
     print(make_all_plots(opinions_conf_bias_effect_dataframe, output_dir="../plots"))
-    make_combined_plot(opinions_conf_bias_effect_dataframe, "../plots/plot_combined.png")
+    make_combined_plot(opinions_conf_bias_effect_dataframe, "../plots/plot_combined.svg")
 
 
 if __name__ == "__main__":
