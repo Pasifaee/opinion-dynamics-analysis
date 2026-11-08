@@ -9,7 +9,7 @@ columns of a table are the values of the two remaining parameters. Each cell sho
     * order:     "ascending", "descending" or "other" (behaviour of std as the
                  main parameter rises),
     * max - min: maximum of std minus minimum of std over the main parameter,
-    * max / min: maximum of std divided by minimum of std over the main parameter.
+    * (max - min) / min: maximum of std divided by minimum of std over the main parameter.
 
 The input dataframe is expected to contain exactly one row per combination of
 parameter values and strictly positive 'std' values.
@@ -26,6 +26,7 @@ from typing import List, Tuple
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib import font_manager
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.patches import Patch
@@ -45,13 +46,27 @@ HEADER_COLOR = "#eeeeee"
 
 # Dimensions of the tables (in inches). They are fixed, so that all the tables
 # have the same size and layout. The row labels have the same width as a column.
-CELL_WIDTH_INCHES = 2.5
+# The tables are meant to be pasted into the paper at 100% of their size, so the
+# font sizes below are the sizes of the text on the page. The width of the image is
+# the width of the text on an A4 page (16 cm, i.e. margins of 2.5 cm); change it to
+# the text width of your paper.
+FIGURE_WIDTH_INCHES = 6.3
 CELL_HEIGHT_INCHES = 0.75
 # Space between the edge of the image and the table.
 EDGE_MARGIN_INCHES = 0.05
 # Space reserved above the table for the title and below it for the legend.
 TITLE_MARGIN_INCHES = 0.5
 LEGEND_MARGIN_INCHES = 0.7
+
+# Font sizes (in points) of the text in the table, the corner cell, the title
+# and the legend.
+CELL_FONT_SIZE = 10
+CORNER_FONT_SIZE = 10
+TITLE_FONT_SIZE = 11
+LEGEND_FONT_SIZE = 10
+# The first of these fonts that is installed is used. Arial is first, because it is
+# the font of the paper; the other fonts are similar to it.
+PREFERRED_FONT_FAMILIES = ["Arial", "Liberation Sans", "Helvetica", "DejaVu Sans"]
 
 
 def compute_characteristics(
@@ -65,10 +80,10 @@ def compute_characteristics(
         main_parameter: Name of the column that is the main parameter.
 
     Returns:
-        A tuple (order, difference, ratio), where order is "ascending" if std
+        A tuple (order, difference, percentage of the minimum), where order is "ascending" if std
         rises at every step of the main parameter, "descending" if it falls at
         every step and "other" otherwise; difference is max(std) - min(std) and
-        ratio is max(std) / min(std).
+        percentage of the minimum is [max(std) - min(std)] / min(std).
     """
     std_values = group.sort_values(main_parameter)[STD_COLUMN].to_numpy()
     step_changes = np.diff(std_values)
@@ -81,7 +96,7 @@ def compute_characteristics(
         order = "other"
 
     max_std, min_std = std_values.max(), std_values.min()
-    return order, max_std - min_std, max_std / min_std
+    return order, max_std - min_std, (max_std / min_std - 1) * 100
 
 
 def build_cell_contents(
@@ -90,6 +105,7 @@ def build_cell_contents(
         row_parameter: str,
         column_parameter: str,
         decimals: int,
+        percent_decimals: int
 ) -> Tuple[List[List[str]], List[List[str]]]:
     """Builds the text and the order (ascending/descending/other) of every cell of a table.
 
@@ -115,11 +131,12 @@ def build_cell_contents(
                 (data[row_parameter] == row_value)
                 & (data[column_parameter] == column_value)
                 ]
-            order, difference, ratio = compute_characteristics(group, main_parameter)
+            order, difference, relative_difference_percent = compute_characteristics(group, main_parameter)
+            updated_percent_decimals = percent_decimals if relative_difference_percent < 100 else 0
             text_row.append(
                 f"{order}\n"
                 f"max - min: {difference:.{decimals}f}\n"
-                f"max / min: {ratio:.{decimals}f}"
+                f"(max-min)/min: {relative_difference_percent:.{updated_percent_decimals}f}%"
             )
             order_row.append(order)
         cell_texts.append(text_row)
@@ -168,12 +185,13 @@ def add_corner_cell(table: Table, row_parameter: str, column_parameter: str) -> 
         -1,
         width=reference_cell.get_width(),
         height=reference_cell.get_height(),
-        text=f"{row_parameter} ↓ / {column_parameter} →",
+        # The names are in two lines, because they are too long for one line.
+        text=f"{column_parameter} →\n{row_parameter} ↓",
         loc="center",
         facecolor=HEADER_COLOR,
     )
     corner_text = table[0, -1].get_text()
-    corner_text.set_fontsize(8)
+    corner_text.set_fontsize(CORNER_FONT_SIZE)
     corner_text.set_fontweight("bold")
 
 
@@ -201,6 +219,20 @@ def style_cells(
             cell.set_facecolor(ORDER_COLORS[cell_orders[row_index - 1][column_index]])
 
 
+def choose_font_family() -> str:
+    """Chooses the font of the tables.
+
+    Returns:
+        The first font from PREFERRED_FONT_FAMILIES that is installed, or
+        "DejaVu Sans", which is always available in matplotlib.
+    """
+    installed_fonts = {font.name for font in font_manager.fontManager.ttflist}
+    for font_family in PREFERRED_FONT_FAMILIES:
+        if font_family in installed_fonts:
+            return font_family
+    return "DejaVu Sans"
+
+
 def create_table_figure(
         df: pd.DataFrame, show_title: bool, show_legend: bool
 ) -> Tuple[Figure, Axes]:
@@ -226,15 +258,18 @@ def create_table_figure(
     """
     # The table is as large as needed for the parameter with the most values.
     num_values = max(df[parameter].nunique() for parameter in PARAMETERS)
+    # The width of the figure is fixed, and the columns (the row labels and the
+    # columns of values) share it equally.
+    cell_width = (FIGURE_WIDTH_INCHES - 2 * EDGE_MARGIN_INCHES) / (num_values + 1)
     # The axes contain the columns of values and the row of the column labels.
-    axes_width = num_values * CELL_WIDTH_INCHES
+    axes_width = num_values * cell_width
     axes_height = (num_values + 1) * CELL_HEIGHT_INCHES
     top_margin = TITLE_MARGIN_INCHES if show_title else EDGE_MARGIN_INCHES
     bottom_margin = LEGEND_MARGIN_INCHES if show_legend else EDGE_MARGIN_INCHES
     # Space on the left of the axes for the column of the row labels.
-    left_margin = EDGE_MARGIN_INCHES + CELL_WIDTH_INCHES
+    left_margin = EDGE_MARGIN_INCHES + cell_width
 
-    figure_width = left_margin + axes_width + EDGE_MARGIN_INCHES
+    figure_width = FIGURE_WIDTH_INCHES
     figure_height = axes_height + top_margin + bottom_margin
     figure = plt.figure(figsize=(figure_width, figure_height))
     axes = figure.add_axes(
@@ -255,6 +290,7 @@ def make_table(
         bias_value: bool,
         output_path: str,
         decimals: int = 3,
+        percent_decimals: int = 1,
         color_by_order: bool = False,
         show_title: bool = True,
         dpi: int = 300,
@@ -270,6 +306,7 @@ def make_table(
         bias_value: Value of confirmation-bias? for which the table is made.
         output_path: Path of the PNG file to be written.
         decimals: Number of decimal places used for numbers in the cells.
+        percent_decimals: Number of decimal places used for percentages in the cells.
         color_by_order: Whether to colour the cells according to their order and
             add a legend.
         show_title: Whether to add a title above the table.
@@ -283,64 +320,67 @@ def make_table(
     column_values = sorted(df[column_parameter].unique())
 
     cell_texts, cell_orders = build_cell_contents(
-        data, main_parameter, row_parameter, column_parameter, decimals
+        data, main_parameter, row_parameter, column_parameter, decimals, percent_decimals
     )
 
-    figure, axes = create_table_figure(df, show_title, color_by_order)
-    # The bounding box makes the cells fill the axes exactly, whatever the labels.
-    table = axes.table(
-        cellText=cell_texts,
-        colLabels=[f"{value:g}" for value in column_values],
-        cellLoc="center",
-        bbox=[0, 0, 1, 1],
-    )
-    add_row_label_cells(table, [f"{value:g}" for value in row_values])
-    table.auto_set_font_size(False)
-    table.set_fontsize(9)
-    add_corner_cell(table, row_parameter, column_parameter)
-    style_cells(table, cell_orders, color_by_order)
-
-    # Find the horizontal centre of the whole table (including the row labels)
-    # in axes coordinates, so that the title and legend can be centred on it.
-    figure.canvas.draw()
-    table_bbox = table.get_window_extent(figure.canvas.get_renderer())
-    table_bbox = table_bbox.transformed(axes.transAxes.inverted())
-    table_center_x = (table_bbox.x0 + table_bbox.x1) / 2
-
-    if color_by_order:
-        legend_handles = [
-            Patch(facecolor=color, edgecolor="black", linewidth=0.6, label=order)
-            for order, color in ORDER_COLORS.items()
-        ]
-        # The legend is placed just below the table, centred on it.
-        axes.legend(
-            handles=legend_handles,
-            loc="upper center",
-            bbox_to_anchor=(table_center_x, -0.02),
-            ncol=len(legend_handles),
-            frameon=False,
-            fontsize=9,
-            title=f"order of std as {main_parameter} rises",
-            title_fontsize=9,
+    with plt.rc_context({"font.family": choose_font_family()}):
+        figure, axes = create_table_figure(df, show_title, color_by_order)
+        # The bounding box makes the cells fill the axes exactly, whatever the labels.
+        table = axes.table(
+            cellText=cell_texts,
+            colLabels=[f"{value:g}" for value in column_values],
+            cellLoc="center",
+            bbox=[0, 0, 1, 1],
         )
-    if show_title:
-        axes.set_title(
-            f"Effect of {main_parameter} on std "
-            f"({BIAS_COLUMN} = {str(bias_value).lower()})",
-            fontsize=11,
-            pad=8,
-            x=table_center_x,
-        )
+        add_row_label_cells(table, [f"{value:g}" for value in row_values])
+        table.auto_set_font_size(False)
+        table.set_fontsize(CELL_FONT_SIZE)
+        add_corner_cell(table, row_parameter, column_parameter)
+        style_cells(table, cell_orders, color_by_order)
 
-    # The image is saved without cropping, so its size does not depend on the content.
-    figure.savefig(output_path, dpi=dpi)
-    plt.close(figure)
+        # Find the horizontal centre of the whole table (including the row labels)
+        # in axes coordinates, so that the title and legend can be centred on it.
+        figure.canvas.draw()
+        table_bbox = table.get_window_extent(figure.canvas.get_renderer())
+        table_bbox = table_bbox.transformed(axes.transAxes.inverted())
+        table_center_x = (table_bbox.x0 + table_bbox.x1) / 2
+
+        if color_by_order:
+            legend_handles = [
+                Patch(facecolor=color, edgecolor="black", linewidth=0.6, label=order)
+                for order, color in ORDER_COLORS.items()
+            ]
+            # The legend is placed just below the table, centred on it.
+            axes.legend(
+                handles=legend_handles,
+                loc="upper center",
+                bbox_to_anchor=(table_center_x, -0.02),
+                ncol=len(legend_handles),
+                frameon=False,
+                fontsize=LEGEND_FONT_SIZE,
+                title=f"order of std as {main_parameter} rises",
+                title_fontsize=LEGEND_FONT_SIZE,
+            )
+        if show_title:
+            axes.set_title(
+                f"Effect of {main_parameter} on std "
+                f"({BIAS_COLUMN} = {str(bias_value).lower()})",
+                fontsize=TITLE_FONT_SIZE,
+                pad=8,
+                x=table_center_x,
+            )
+
+        # The image is saved without cropping, so its size does not depend on the
+        # content.
+        figure.savefig(output_path, dpi=dpi)
+        plt.close(figure)
 
 
 def make_all_tables(
         df: pd.DataFrame,
         output_dir: str = ".",
         decimals: int = 3,
+        percent_decimals: int = 1,
         color_by_order: bool = False,
         show_title: bool = True,
         dpi: int = 300,
@@ -366,7 +406,7 @@ def make_all_tables(
     output_paths = []
     for main_parameter, bias_value in itertools.product(PARAMETERS, [False, True]):
         output_path = (
-            f"{output_dir}/table_{main_parameter}_bias_{str(bias_value).lower()}.svg"
+            f"{output_dir}/table_{main_parameter}_bias_{str(bias_value).lower()}.png"
         )
         make_table(
             df,
@@ -374,6 +414,7 @@ def make_all_tables(
             bias_value,
             output_path,
             decimals,
+            percent_decimals,
             color_by_order,
             show_title,
             dpi,
@@ -411,5 +452,5 @@ def make_demo_dataframe() -> pd.DataFrame:
 
 if __name__ == "__main__":
     # Replace the demo dataframe with your own data when using the script.
-    demo_output_dir = "../table_illustration"
+    demo_output_dir = "-"
     print(make_all_tables(make_demo_dataframe(), demo_output_dir, color_by_order=True))

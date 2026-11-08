@@ -60,26 +60,26 @@ def test_order(std_values, expected_order):
     assert order == expected_order
 
 
-def test_max_min_difference_and_ratio_for_ascending_values():
+def test_max_min_difference_and_relative_difference_for_ascending_values():
     group = make_group([0.2, 0.5, 0.8], [0.2, 0.4, 0.8])
     _, difference, ratio = compute_characteristics(group, "acceptance")
     assert difference == pytest.approx(0.6)
-    assert ratio == pytest.approx(4.0)
+    assert ratio == pytest.approx(300.0)
 
 
-def test_max_min_difference_and_ratio_for_non_monotonic_values():
+def test_max_min_difference_and_relative_difference_for_non_monotonic_values():
     # The extremes are in the middle, so they do not depend on the order.
     group = make_group([0.2, 0.5, 0.8], [0.3, 0.9, 0.6])
     _, difference, ratio = compute_characteristics(group, "acceptance")
     assert difference == pytest.approx(0.6)
-    assert ratio == pytest.approx(3.0)
+    assert ratio == pytest.approx(200.0)
 
 
 def test_constant_values_give_zero_difference_and_unit_ratio():
     group = make_group([0.2, 0.5, 0.8], [0.5, 0.5, 0.5])
     _, difference, ratio = compute_characteristics(group, "acceptance")
     assert difference == pytest.approx(0.0)
-    assert ratio == pytest.approx(1.0)
+    assert ratio == pytest.approx(0.0)
 
 
 def test_rows_are_sorted_by_main_parameter_before_judging_order():
@@ -116,10 +116,10 @@ def test_works_for_any_main_parameter_name_and_ignores_other_columns():
             STD_COLUMN: [0.9, 0.3, 0.6],
         }
     )
-    order, difference, ratio = compute_characteristics(group, "num-agents")
+    order, difference, relative_difference = compute_characteristics(group, "num-agents")
     assert order == "ascending"
     assert difference == pytest.approx(0.6)
-    assert ratio == pytest.approx(3.0)
+    assert relative_difference == pytest.approx(200.0)
 
 
 def test_input_dataframe_is_not_modified():
@@ -135,16 +135,16 @@ def test_input_dataframe_is_not_modified():
 
 # Patterns of std over acceptance (0.2, 0.5, 0.8), chosen by avg-connections.
 PATTERNS_WITHOUT_BIAS = {
-    2: [0.2, 0.4, 0.8],  # Ascending, max - min = 0.6, max / min = 4.
-    5: [0.8, 0.4, 0.2],  # Descending, max - min = 0.6, max / min = 4.
-    10: [0.2, 0.8, 0.4],  # Other, max - min = 0.6, max / min = 4.
+    2: [0.2, 0.4, 0.8],  # Ascending, max - min = 0.6, max - min / min = 300.
+    5: [0.8, 0.4, 0.2],  # Descending, max - min = 0.6, max - min / min = 300.
+    10: [0.2, 0.8, 0.4],  # Other, max - min = 0.6, max - min / min = 300.
 }
 # With the confirmation bias the patterns are deliberately different, so that
 # a table built from the wrong half of the data would be noticed.
 PATTERNS_WITH_BIAS = {
-    2: [0.9, 0.6, 0.3],  # Descending, max - min = 0.6, max / min = 3.
-    5: [0.1, 0.2, 0.3],  # Ascending, max - min = 0.2, max / min = 3.
-    10: [0.5, 0.5, 0.5],  # Other, max - min = 0, max / min = 1.
+    2: [0.9, 0.6, 0.3],  # Descending, max - min = 0.6, max - min / min = 200.
+    5: [0.1, 0.2, 0.3],  # Ascending, max - min = 0.2, max - min / min = 200.
+    10: [0.5, 0.5, 0.5],  # Other, max - min = 0, max - min / min = 0.
 }
 # Scales std by the number of agents, so the rows of a table differ.
 AGENTS_SCALE = {40: 1.0, 100: 0.5, 250: 0.25}
@@ -209,18 +209,18 @@ def test_table_without_bias_has_correct_content(
 
     # Row parameter: num-agents, column parameter: avg-connections.
     # Header cell of the corner names both parameters.
-    assert texts[(0, -1)] == "num-agents ↓ / avg-connections →"
+    assert texts[(0, -1)] == "avg-connections →\nnum-agents ↓"
     # The headers contain just the values, without the parameter names.
     assert [texts[(0, column)] for column in range(3)] == ["2", "5", "10"]
     assert [texts[(row, -1)] for row in range(1, 4)] == ["40", "100", "250"]
 
     # Body cells: scale 1.0 (40 agents), 0.5 (100 agents) and 0.25 (250 agents).
-    assert texts[(1, 0)] == "ascending\nmax - min: 0.600\nmax / min: 4.000"
-    assert texts[(1, 1)] == "descending\nmax - min: 0.600\nmax / min: 4.000"
-    assert texts[(1, 2)] == "other\nmax - min: 0.600\nmax / min: 4.000"
-    assert texts[(2, 0)] == "ascending\nmax - min: 0.300\nmax / min: 4.000"
-    assert texts[(3, 0)] == "ascending\nmax - min: 0.150\nmax / min: 4.000"
-    assert texts[(3, 2)] == "other\nmax - min: 0.150\nmax / min: 4.000"
+    assert texts[(1, 0)] == "ascending\nmax - min: 0.600\n(max-min)/min: 300%"
+    assert texts[(1, 1)] == "descending\nmax - min: 0.600\n(max-min)/min: 300%"
+    assert texts[(1, 2)] == "other\nmax - min: 0.600\n(max-min)/min: 300%"
+    assert texts[(2, 0)] == "ascending\nmax - min: 0.300\n(max-min)/min: 300%"
+    assert texts[(3, 0)] == "ascending\nmax - min: 0.150\n(max-min)/min: 300%"
+    assert texts[(3, 2)] == "other\nmax - min: 0.150\n(max-min)/min: 300%"
 
 
 def test_table_with_bias_uses_only_biased_rows(
@@ -230,10 +230,10 @@ def test_table_with_bias_uses_only_biased_rows(
     (figure,) = captured_figures
     texts = read_table_texts(figure)
 
-    assert texts[(1, 0)] == "descending\nmax - min: 0.600\nmax / min: 3.000"
-    assert texts[(1, 1)] == "ascending\nmax - min: 0.200\nmax / min: 3.000"
-    assert texts[(1, 2)] == "other\nmax - min: 0.000\nmax / min: 1.000"
-    assert texts[(3, 1)] == "ascending\nmax - min: 0.050\nmax / min: 3.000"
+    assert texts[(1, 0)] == "descending\nmax - min: 0.600\n(max-min)/min: 200%"
+    assert texts[(1, 1)] == "ascending\nmax - min: 0.200\n(max-min)/min: 200%"
+    assert texts[(1, 2)] == "other\nmax - min: 0.000\n(max-min)/min: 0.0%"
+    assert texts[(3, 1)] == "ascending\nmax - min: 0.050\n(max-min)/min: 200%"
 
 
 def test_table_has_expected_shape(full_dataframe, captured_figures, tmp_path):
@@ -251,19 +251,19 @@ def test_table_has_expected_shape(full_dataframe, captured_figures, tmp_path):
     [
         (
                 "num-agents",
-                "avg-connections ↓ / acceptance →",
+                "acceptance →\navg-connections ↓",
                 ["0.2", "0.5", "0.8"],
                 ["2", "5", "10"],
         ),
         (
                 "avg-connections",
-                "num-agents ↓ / acceptance →",
+                "acceptance →\nnum-agents ↓",
                 ["0.2", "0.5", "0.8"],
                 ["40", "100", "250"],
         ),
         (
                 "acceptance",
-                "num-agents ↓ / avg-connections →",
+                "avg-connections →\nnum-agents ↓",
                 ["2", "5", "10"],
                 ["40", "100", "250"],
         ),
@@ -338,7 +338,7 @@ def test_decimals_option_changes_number_formatting(
     )
     (figure,) = captured_figures
     assert read_table_texts(figure)[(1, 0)] == (
-        "ascending\nmax - min: 0.6\nmax / min: 4.0"
+        "ascending\nmax - min: 0.6\n(max-min)/min: 300%"
     )
 
 
