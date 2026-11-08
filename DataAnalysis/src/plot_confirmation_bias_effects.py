@@ -227,7 +227,7 @@ def plot_parameter_effect(
 
 
 def make_all_plots(
-    df: pd.DataFrame, output_dir: str = ".", extension: str = "svg", **kwargs
+    df: pd.DataFrame, output_dir: str = ".", extension: str = "png", **kwargs
 ) -> List[str]:
     """Creates a separate file with a plot for each of the main parameters.
 

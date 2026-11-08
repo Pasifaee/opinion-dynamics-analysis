@@ -7,9 +7,9 @@ DATA_FOLDER_PATH = "../../data/"
 BINS_NUM = 21  # Number of bins in the frequency histograms located in the data files.
 PARAMS = ["num-agents", "avg-connections", "acceptance", "confirmation-bias?"]  # Parameters of the model
 
-# Minimum and maximum values of the opinion range defined in the model: [-1, 1.05].
+# Minimum and maximum values of the opinion range defined in the model: [-1, 1].
 MIN_OPINION_VALUE = np.float64(-1)
-MAX_OPINION_VALUE = np.float64(1.05)
+MAX_OPINION_VALUE = np.float64(1)
 
 
 def get_std_from_frequency_histogram(frequencies: pd.Series, min_value: np.float64,
