@@ -1,6 +1,6 @@
 import pandas as pd
 
-from dataframe_init import PARAMS, build_opinions_dataframe
+from dataframe_init import PARAMS, build_opinions_dataframe, BINS_NUM
 from plot_confirmation_bias_effects import make_all_plots, make_combined_plot
 from plot_parameter_effects import make_all_tables
 
@@ -13,7 +13,7 @@ def get_mean_stds_df(opinions_df: pd.DataFrame) -> pd.DataFrame:
     of opinion distributions for the parameters combination given by the columns.
     """
     group_means = opinions_df.groupby(PARAMS).mean()
-    group_means = group_means.reset_index().drop(columns=group_means.columns[:-1])
+    group_means = group_means.reset_index().drop(columns=group_means.columns[:BINS_NUM])
 
     return group_means
 
@@ -26,16 +26,21 @@ def get_confirmation_bias_effect_df(mean_stds: pd.DataFrame) -> pd.DataFrame:
                       parameters combination.
     :return: Transposed opinions dataframe.
     """
-    return mean_stds.pivot(
+    transposed = mean_stds.pivot(
         index=["num-agents", "avg-connections", "acceptance"],
         columns="confirmation-bias?",
         values=["std", "share-extremes"]
-    ).rename(columns={
-        ("std", True): "std-conf-bias",
-        ("std", False): "std-no-conf-bias",
-        ("share-extremes", True): "share-extremes-conf-bias",
-        ("share-extremes", False): "share-extremes-no-conf-bias"
-    }).reset_index().rename_axis(columns=None)
+    )
+    transposed.columns = [
+            {
+                ("std", True): "std-conf-bias",
+                ("std", False): "std-no-conf-bias",
+                ("share-extremes", True): "share-extremes-conf-bias",
+                ("share-extremes", False): "share-extremes-no-conf-bias",
+            }[column]
+            for column in transposed.columns
+        ]
+    return transposed.reset_index()
 
 
 def main():
