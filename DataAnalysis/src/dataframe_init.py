@@ -1,6 +1,7 @@
 import os
 
 import numpy as np
+import pandas
 import pandas as pd
 
 DATA_FOLDER_PATH = "../../data/"
@@ -74,13 +75,11 @@ def get_dataframe_from_a_file(file_name, relative_folder_path) -> pd.DataFrame:
     df_from_file /= 100  # Getting rid of the percentages.
 
     df_from_file["share-extremes"] = df_from_file.apply(get_share_of_extremes_from_frequency_histogram,
-                                                        args=(np.float64(MIN_OPINION_VALUE),
-                                                              np.float64(MAX_OPINION_VALUE),
-                                                              np.float64(EXTREME_RANGE
-                                                                         )), axis=1)
-    df_from_file["std"] = df_from_file.iloc[:, :BINS_NUM].apply(get_std_from_frequency_histogram,
-                                                                args=(np.float64(MIN_OPINION_VALUE),
-                                                                      np.float64(MAX_OPINION_VALUE)), axis=1)
+                                                        args=([np.float64(EXTREME_RANGE)]), axis=1)
+    df_from_file["std"] = pandas.DataFrame(df_from_file.iloc[:, :BINS_NUM]).apply(get_std_from_frequency_histogram,
+                                                                                  args=(np.float64(MIN_OPINION_VALUE),
+                                                                                        np.float64(MAX_OPINION_VALUE)),
+                                                                                  axis=1)
     # Adding the same values of parameters columns for all rows.
     for (param, param_value) in reversed(params_values_dict.items()):
         df_from_file.insert(0, param, param_value)

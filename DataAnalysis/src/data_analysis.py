@@ -20,14 +20,22 @@ def get_mean_stds_df(opinions_df: pd.DataFrame) -> pd.DataFrame:
 
 def get_confirmation_bias_effect_df(mean_stds: pd.DataFrame) -> pd.DataFrame:
     """
-    Transposes opinions dataframe by replacing "confirmation-bias?" and "std" columns with columns "std-conf-bias" and
-    "std-no-conf-bias" (standard deviation when confirmation bias is turned on and off).
-    :param mean_stds: Opinions dataframe with means of standard deviations for each parameters combination.
+    Transposes opinions dataframe by replacing "confirmation-bias?" and "std"/"share-extremes" columns with:
+    "std-conf-bias", "std-no-conf-bias", "share-extremes-conf-bias" and "share-extremes-no-conf-bias".
+    :param mean_stds: Opinions dataframe with means of standard deviations and shares of extremes for each
+                      parameters combination.
     :return: Transposed opinions dataframe.
     """
-    return (mean_stds.pivot(index=["num-agents", "avg-connections", "acceptance"],columns="confirmation-bias?",
-                            values="std").rename(columns={True: "std-conf-bias", False: "std-no-conf-bias"})
-            .reset_index()).rename_axis(columns=None)
+    return mean_stds.pivot(
+        index=["num-agents", "avg-connections", "acceptance"],
+        columns="confirmation-bias?",
+        values=["std", "share-extremes"]
+    ).rename(columns={
+        ("std", True): "std-conf-bias",
+        ("std", False): "std-no-conf-bias",
+        ("share-extremes", True): "share-extremes-conf-bias",
+        ("share-extremes", False): "share-extremes-no-conf-bias"
+    }).reset_index().rename_axis(columns=None)
 
 
 def main():
